@@ -13,6 +13,25 @@ import { QRCodeCanvas } from "qrcode.react";
 import { api } from "./services/api";
 import type { Participante, PaginaResponse } from "./types";
 
+type Situacion = "CUMPLE" | "FALTA" | "VENCIDO";
+
+type HabilitacionResponse = {
+    idParticipante: number;
+    estadoHabilitacion: string;
+    documentacionCompleta: boolean;
+    documentos: {
+        idTipoDocumento: number;
+        nombre: string;
+        situacion: Situacion;
+        fechaVencimiento: string | null;
+    }[];
+    seguro: Situacion;
+    seguroVigenciaHasta: string | null;
+    aptoMedico: Situacion;
+    aptoMedicoVencimiento: string | null;
+    motivos: string[];
+};
+
 type InscripcionParticipante = {
     estado: string;
     taller: string;
@@ -43,6 +62,33 @@ function Participantes() {
     const [error, setError] = useState("");
     const [participanteSeleccionado, setParticipanteSeleccionado] =
         useState<Participante | null>(null);
+    const [habilitacion, setHabilitacion] = useState<HabilitacionResponse | null>(null);
+    const [cargandoHabilitacion, setCargandoHabilitacion] = useState(false);
+    const [errorHabilitacion, setErrorHabilitacion] = useState("");
+
+    const abrirFicha = (persona: Participante) => {
+        setHabilitacion(null);
+        setErrorHabilitacion("");
+        setCargandoHabilitacion(true);
+        setParticipanteSeleccionado(persona);
+    };
+
+    useEffect(() => {
+        if (!participanteSeleccionado) return;
+        let vigente = true;
+        api<HabilitacionResponse>(`/participantes/${participanteSeleccionado.id}/habilitacion`)
+            .then((respuesta) => {
+                if (vigente) setHabilitacion(respuesta);
+            })
+            .catch((err) => {
+                if (vigente) setErrorHabilitacion(err instanceof Error
+                    ? err.message : "No se pudieron consultar los requisitos.");
+            })
+            .finally(() => {
+                if (vigente) setCargandoHabilitacion(false);
+            });
+        return () => { vigente = false; };
+    }, [participanteSeleccionado]);
 
     useEffect(() => {
         let vigente = true;
@@ -158,6 +204,18 @@ function Participantes() {
             : estado === "PENDIENTE"
                 ? "status-pending"
                 : "status-disabled";
+
+    const renderRequisito = (clave: string, nombre: string, situacion: Situacion, vencimiento: string | null) => (
+        <div key={clave} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", padding: "12px 0", borderBottom: "1px solid #e5e7eb" }}>
+            <div>
+                <strong>{nombre}</strong>
+                {vencimiento && <small style={{ display: "block" }}>Vencimiento: {formatoFecha(vencimiento)}</small>}
+            </div>
+            <span className={`participant-status ${situacion === "CUMPLE" ? "status-enabled" : situacion === "FALTA" ? "status-pending" : "status-disabled"}`}>
+                {situacion === "CUMPLE" ? "Vigente" : situacion === "FALTA" ? "Faltante" : "Vencido"}
+            </span>
+        </div>
+    );
 
     return (
         <div className="module-page">
@@ -289,7 +347,7 @@ function Participantes() {
                                                 className="view-button"
                                                 title="Ver participante"
                                                 type="button"
-                                                onClick={() => setParticipanteSeleccionado(persona)}
+                                                onClick={() => abrirFicha(persona)}
                                             >
                                                 <Eye size={17} />
                                             </button>
@@ -379,10 +437,39 @@ function Participantes() {
                             <div className="participant-detail">
                                 <span>Estado de habilitación</span>
                                 <strong
-                                    className={`participant-status ${claseEstado(participanteSeleccionado.estadoHabilitacion)}`}
+                                    className={`participant-status ${claseEstado(habilitacion?.estadoHabilitacion ?? participanteSeleccionado.estadoHabilitacion)}`}
                                 >
-                                    {textoEstado(participanteSeleccionado.estadoHabilitacion)}
+                                    {textoEstado(habilitacion?.estadoHabilitacion ?? participanteSeleccionado.estadoHabilitacion)}
                                 </strong>
+                            </div>
+
+                            <div className="participant-detail participant-detail-full">
+                                <h3 style={{ marginBottom: "12px" }}>Requisitos de habilitación</h3>
+                                {cargandoHabilitacion ? (
+                                    <p>Consultando requisitos...</p>
+                                ) : errorHabilitacion ? (
+                                    <p role="alert" style={{ color: "#dc2626" }}>{errorHabilitacion}</p>
+                                ) : habilitacion && habilitacion.idParticipante === participanteSeleccionado.id ? (
+                                    <>
+                                        <p>Documentación obligatoria: {habilitacion.documentacionCompleta ? "Completa" : "Incompleta"}</p>
+                                        {habilitacion.documentos.map((doc) => renderRequisito(`doc-${doc.idTipoDocumento}`, doc.nombre, doc.situacion, doc.fechaVencimiento))}
+                                        {renderRequisito("seguro", "Seguro anual", habilitacion.seguro, habilitacion.seguroVigenciaHasta)}
+                                        {renderRequisito("apto", "Apto médico", habilitacion.aptoMedico, habilitacion.aptoMedicoVencimiento)}
+                                        <p style={{ marginTop: "12px" }}>
+                                            {habilitacion.documentos.filter((doc) => doc.situacion === "CUMPLE").length + Number(habilitacion.seguro === "CUMPLE") + Number(habilitacion.aptoMedico === "CUMPLE")} de {habilitacion.documentos.length + 2} requisitos cumplidos
+                                        </p>
+                                        {habilitacion.motivos.length > 0 ? (
+                                            <div style={{ marginTop: "16px", padding: "14px", background: "#fff7ed", border: "1px solid #fed7aa", borderRadius: "8px", color: "#9a3412" }}>
+                                                <strong>Requisitos pendientes o vencidos</strong>
+                                                <ul style={{ paddingLeft: "20px", marginTop: "8px" }}>
+                                                    {habilitacion.motivos.map((motivo, indice) => <li key={indice}>{motivo}</li>)}
+                                                </ul>
+                                            </div>
+                                        ) : habilitacion.estadoHabilitacion === "HABILITADO" ? (
+                                            <p style={{ color: "#15803d", marginTop: "16px", fontWeight: 600 }}>Todos los requisitos están cumplidos.</p>
+                                        ) : null}
+                                    </>
+                                ) : <p>No se dispone del detalle de habilitación.</p>}
                             </div>
 
                             <div className="participant-detail participant-detail-full participant-qr-card">
