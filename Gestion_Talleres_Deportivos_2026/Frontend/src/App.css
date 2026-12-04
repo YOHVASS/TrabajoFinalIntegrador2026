@@ -1389,6 +1389,44 @@ button {
   border-top: 1px solid #e5e7eb;
 }
 
+.participant-alta-form {
+  display: grid;
+  gap: 0.85rem;
+  grid-column: 1 / -1;
+}
+
+.participant-alta-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  text-align: left;
+}
+
+.participant-alta-form input,
+.participant-alta-form select {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  color: #0f172a;
+  background: #fff;
+}
+
+.participant-alta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .participant-alta-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 600px) {
   .participant-modal-overlay {
     padding: 12px;

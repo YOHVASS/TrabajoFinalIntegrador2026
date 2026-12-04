@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
     Activity,
     CalendarDays,
@@ -9,6 +9,7 @@ import {
     Dumbbell,
     Edit2,
     Filter,
+    GraduationCap,
     Plus,
     RefreshCw,
     Search,
@@ -121,12 +122,27 @@ function OfertaDeportiva() {
         usuario.rol
     );
 
-    const [seccion, setSeccion] = useState<"talleres" | "disciplinas" | "periodos">("talleres");
+    const [seccion, setSeccion] = useState<
+        "talleres" | "disciplinas" | "periodos" | "docentes"
+    >("talleres");
     const [talleres, setTalleres] = useState<Taller[]>([]);
     const [disciplinas, setDisciplinas] = useState<Disciplina[]>([]);
     const [periodos, setPeriodos] = useState<Periodo[]>([]);
     const [profesores, setProfesores] = useState<Docente[]>([]);
     const [ayudantes, setAyudantes] = useState<Docente[]>([]);
+    const [profesorForm, setProfesorForm] = useState({
+        dni: "",
+        nombre: "",
+        apellido: "",
+        email: "",
+        telefono: "",
+    });
+    const [ayudanteForm, setAyudanteForm] = useState({
+        dni: "",
+        nombre: "",
+        apellido: "",
+    });
+    const [guardandoDocente, setGuardandoDocente] = useState(false);
 
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
@@ -513,6 +529,94 @@ function OfertaDeportiva() {
         0
     );
 
+    async function crearProfesor(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!puedeGestionar) return;
+        setGuardandoDocente(true);
+        setError("");
+        setMensaje("");
+        try {
+            await api<Docente>("/profesores", {
+                method: "POST",
+                body: JSON.stringify({
+                    dni: profesorForm.dni.trim(),
+                    nombre: profesorForm.nombre.trim(),
+                    apellido: profesorForm.apellido.trim(),
+                    email: profesorForm.email.trim() || null,
+                    telefono: profesorForm.telefono.trim() || null,
+                    idUsuario: null,
+                }),
+            });
+            setProfesorForm({
+                dni: "",
+                nombre: "",
+                apellido: "",
+                email: "",
+                telefono: "",
+            });
+            setMensaje("Profesor registrado correctamente.");
+            await cargarDatos();
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setGuardandoDocente(false);
+        }
+    }
+
+    async function crearAyudante(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!puedeGestionar) return;
+        setGuardandoDocente(true);
+        setError("");
+        setMensaje("");
+        try {
+            await api<Docente>("/ayudantes", {
+                method: "POST",
+                body: JSON.stringify({
+                    dni: ayudanteForm.dni.trim(),
+                    nombre: ayudanteForm.nombre.trim(),
+                    apellido: ayudanteForm.apellido.trim(),
+                    idUsuario: null,
+                }),
+            });
+            setAyudanteForm({ dni: "", nombre: "", apellido: "" });
+            setMensaje("Ayudante registrado correctamente.");
+            await cargarDatos();
+        } catch (err) {
+            setError(errorMessage(err));
+        } finally {
+            setGuardandoDocente(false);
+        }
+    }
+
+    async function eliminarDocente(
+        tipo: "profesor" | "ayudante",
+        id: number,
+        nombre: string
+    ) {
+        if (!puedeGestionar) return;
+        const ok = window.confirm(
+            `¿Eliminar ${tipo === "profesor" ? "profesor" : "ayudante"} "${nombre}"?`
+        );
+        if (!ok) return;
+        setError("");
+        setMensaje("");
+        try {
+            await api<unknown>(
+                tipo === "profesor" ? `/profesores/${id}` : `/ayudantes/${id}`,
+                { method: "DELETE" }
+            );
+            setMensaje(
+                tipo === "profesor"
+                    ? "Profesor eliminado."
+                    : "Ayudante eliminado."
+            );
+            await cargarDatos();
+        } catch (err) {
+            setError(errorMessage(err));
+        }
+    }
+
     return (
         <div className="module-page oferta-page">
             <div className="module-heading">
@@ -521,12 +625,12 @@ function OfertaDeportiva() {
                     <h1>Oferta deportiva</h1>
                     <p>
                         {puedeGestionar
-                            ? "Administrá talleres, disciplinas, períodos y disponibilidad de cupos."
+                            ? "Administrá talleres, disciplinas, períodos, docentes y cupos."
                             : "Consultá los talleres de la oferta deportiva."}
                     </p>
                 </div>
 
-                {puedeGestionar && (
+                {puedeGestionar && seccion !== "docentes" && (
                     <button
                         className="primary-button"
                         type="button"
@@ -573,6 +677,14 @@ function OfertaDeportiva() {
                             type="button"
                         >
                             <CalendarDays size={17} /> Períodos
+                        </button>
+
+                        <button
+                            className={seccion === "docentes" ? "active" : ""}
+                            onClick={() => setSeccion("docentes")}
+                            type="button"
+                        >
+                            <GraduationCap size={17} /> Docentes
                         </button>
                     </>
                 )}
@@ -847,6 +959,254 @@ function OfertaDeportiva() {
                                 </article>
                             ))
                         )}
+                    </div>
+                </section>
+            )}
+
+            {puedeGestionar && seccion === "docentes" && (
+                <section className="oferta-card">
+                    <div className="oferta-card-heading">
+                        <div>
+                            <h2>Profesores y ayudantes</h2>
+                            <p>
+                                Registrate el plantel docente para asignarlo a los
+                                talleres.
+                            </p>
+                        </div>
+                        <strong>
+                            {profesores.length} profesores · {ayudantes.length}{" "}
+                            ayudantes
+                        </strong>
+                    </div>
+
+                    <div className="oferta-docentes-grid">
+                        <form className="oferta-docente-form" onSubmit={crearProfesor}>
+                            <h3>Nuevo profesor</h3>
+                            <label>
+                                DNI *
+                                <input
+                                    value={profesorForm.dni}
+                                    onChange={(e) =>
+                                        setProfesorForm({
+                                            ...profesorForm,
+                                            dni: e.target.value,
+                                        })
+                                    }
+                                    inputMode="numeric"
+                                    pattern="[0-9]{7,15}"
+                                    maxLength={15}
+                                    required
+                                />
+                            </label>
+                            <div className="oferta-docente-row">
+                                <label>
+                                    Nombre *
+                                    <input
+                                        value={profesorForm.nombre}
+                                        onChange={(e) =>
+                                            setProfesorForm({
+                                                ...profesorForm,
+                                                nombre: e.target.value,
+                                            })
+                                        }
+                                        maxLength={100}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    Apellido *
+                                    <input
+                                        value={profesorForm.apellido}
+                                        onChange={(e) =>
+                                            setProfesorForm({
+                                                ...profesorForm,
+                                                apellido: e.target.value,
+                                            })
+                                        }
+                                        maxLength={100}
+                                        required
+                                    />
+                                </label>
+                            </div>
+                            <label>
+                                Email
+                                <input
+                                    type="email"
+                                    value={profesorForm.email}
+                                    onChange={(e) =>
+                                        setProfesorForm({
+                                            ...profesorForm,
+                                            email: e.target.value,
+                                        })
+                                    }
+                                    maxLength={150}
+                                />
+                            </label>
+                            <label>
+                                Teléfono
+                                <input
+                                    value={profesorForm.telefono}
+                                    onChange={(e) =>
+                                        setProfesorForm({
+                                            ...profesorForm,
+                                            telefono: e.target.value,
+                                        })
+                                    }
+                                    maxLength={30}
+                                />
+                            </label>
+                            <button
+                                className="primary-button"
+                                type="submit"
+                                disabled={guardandoDocente}
+                            >
+                                <Plus size={16} />
+                                {guardandoDocente
+                                    ? "Guardando..."
+                                    : "Registrar profesor"}
+                            </button>
+                        </form>
+
+                        <form className="oferta-docente-form" onSubmit={crearAyudante}>
+                            <h3>Nuevo ayudante</h3>
+                            <label>
+                                DNI *
+                                <input
+                                    value={ayudanteForm.dni}
+                                    onChange={(e) =>
+                                        setAyudanteForm({
+                                            ...ayudanteForm,
+                                            dni: e.target.value,
+                                        })
+                                    }
+                                    inputMode="numeric"
+                                    pattern="[0-9]{7,15}"
+                                    maxLength={15}
+                                    required
+                                />
+                            </label>
+                            <div className="oferta-docente-row">
+                                <label>
+                                    Nombre *
+                                    <input
+                                        value={ayudanteForm.nombre}
+                                        onChange={(e) =>
+                                            setAyudanteForm({
+                                                ...ayudanteForm,
+                                                nombre: e.target.value,
+                                            })
+                                        }
+                                        maxLength={100}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    Apellido *
+                                    <input
+                                        value={ayudanteForm.apellido}
+                                        onChange={(e) =>
+                                            setAyudanteForm({
+                                                ...ayudanteForm,
+                                                apellido: e.target.value,
+                                            })
+                                        }
+                                        maxLength={100}
+                                        required
+                                    />
+                                </label>
+                            </div>
+                            <button
+                                className="primary-button"
+                                type="submit"
+                                disabled={guardandoDocente}
+                            >
+                                <Plus size={16} />
+                                {guardandoDocente
+                                    ? "Guardando..."
+                                    : "Registrar ayudante"}
+                            </button>
+                        </form>
+                    </div>
+
+                    <div className="oferta-docentes-listas">
+                        <div>
+                            <h3>Profesores ({profesores.length})</h3>
+                            {profesores.length === 0 ? (
+                                <p className="oferta-empty">
+                                    Todavía no hay profesores.
+                                </p>
+                            ) : (
+                                <div className="oferta-entity-grid">
+                                    {profesores.map((p) => (
+                                        <article className="oferta-entity" key={p.id}>
+                                            <div className="entity-icon">
+                                                <GraduationCap size={20} />
+                                            </div>
+                                            <div className="entity-content">
+                                                <strong>
+                                                    {p.nombre} {p.apellido}
+                                                </strong>
+                                                <p>DNI {p.dni}</p>
+                                            </div>
+                                            <div className="oferta-actions">
+                                                <button
+                                                    type="button"
+                                                    title="Eliminar"
+                                                    onClick={() =>
+                                                        void eliminarDocente(
+                                                            "profesor",
+                                                            p.id,
+                                                            `${p.nombre} ${p.apellido}`
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                        <div>
+                            <h3>Ayudantes ({ayudantes.length})</h3>
+                            {ayudantes.length === 0 ? (
+                                <p className="oferta-empty">
+                                    Todavía no hay ayudantes.
+                                </p>
+                            ) : (
+                                <div className="oferta-entity-grid">
+                                    {ayudantes.map((a) => (
+                                        <article className="oferta-entity" key={a.id}>
+                                            <div className="entity-icon">
+                                                <Users size={20} />
+                                            </div>
+                                            <div className="entity-content">
+                                                <strong>
+                                                    {a.nombre} {a.apellido}
+                                                </strong>
+                                                <p>DNI {a.dni}</p>
+                                            </div>
+                                            <div className="oferta-actions">
+                                                <button
+                                                    type="button"
+                                                    title="Eliminar"
+                                                    onClick={() =>
+                                                        void eliminarDocente(
+                                                            "ayudante",
+                                                            a.id,
+                                                            `${a.nombre} ${a.apellido}`
+                                                        )
+                                                    }
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </section>
             )}

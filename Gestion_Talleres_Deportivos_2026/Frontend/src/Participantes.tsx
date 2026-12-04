@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
     Search,
     UserPlus,
@@ -11,7 +11,18 @@ import {
 } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { api } from "./services/api";
-import type { Participante, PaginaResponse } from "./types";
+import type { Participante, PaginaResponse, Sexo } from "./types";
+
+const altaVacia = {
+    dni: "",
+    nombre: "",
+    apellido: "",
+    fechaNacimiento: "",
+    sexo: "" as "" | Sexo,
+    facultad: "",
+    email: "",
+    telefono: "",
+};
 
 type Situacion = "CUMPLE" | "FALTA" | "VENCIDO";
 
@@ -65,6 +76,11 @@ function Participantes() {
     const [habilitacion, setHabilitacion] = useState<HabilitacionResponse | null>(null);
     const [cargandoHabilitacion, setCargandoHabilitacion] = useState(false);
     const [errorHabilitacion, setErrorHabilitacion] = useState("");
+    const [mostrarAlta, setMostrarAlta] = useState(false);
+    const [alta, setAlta] = useState(altaVacia);
+    const [guardandoAlta, setGuardandoAlta] = useState(false);
+    const [errorAlta, setErrorAlta] = useState("");
+    const [avisoAlta, setAvisoAlta] = useState("");
 
     const abrirFicha = (persona: Participante) => {
         setHabilitacion(null);
@@ -72,6 +88,28 @@ function Participantes() {
         setCargandoHabilitacion(true);
         setParticipanteSeleccionado(persona);
     };
+
+    const cargarParticipantes = useCallback(async () => {
+        try {
+            const respuesta = await api<PaginaResponse<Participante>>(
+                "/participantes"
+            );
+            setParticipantes(respuesta.contenido);
+            setError("");
+            const resultados = await Promise.all(
+                respuesta.contenido.map((persona) => consultarTalleres(persona.id))
+            );
+            setTalleres(Object.fromEntries(resultados));
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "No se pudieron cargar los participantes."
+            );
+        } finally {
+            setCargando(false);
+        }
+    }, []);
 
     useEffect(() => {
         if (!participanteSeleccionado) return;
@@ -91,39 +129,49 @@ function Participantes() {
     }, [participanteSeleccionado]);
 
     useEffect(() => {
-        let vigente = true;
+        void cargarParticipantes();
+    }, [cargarParticipantes]);
 
-        async function cargarParticipantes() {
-            try {
-                const respuesta = await api<PaginaResponse<Participante>>(
-                    "/participantes"
-                );
-
-                if (!vigente) return;
-                setParticipantes(respuesta.contenido);
-                setCargando(false);
-
-                const resultados = await Promise.all(
-                    respuesta.contenido.map((persona) => consultarTalleres(persona.id))
-                );
-
-                if (vigente) setTalleres(Object.fromEntries(resultados));
-            } catch (err) {
-                if (!vigente) return;
-                setError(
-                    err instanceof Error
-                        ? err.message
-                        : "No se pudieron cargar los participantes."
-                );
-                setCargando(false);
-            }
+    async function crearParticipante(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setErrorAlta("");
+        setAvisoAlta("");
+        if (!alta.sexo) {
+            setErrorAlta("Seleccioná el sexo.");
+            return;
         }
-
-        cargarParticipantes();
-        return () => {
-            vigente = false;
-        };
-    }, []);
+        setGuardandoAlta(true);
+        try {
+            await api<Participante>("/participantes", {
+                method: "POST",
+                body: JSON.stringify({
+                    dni: alta.dni.trim(),
+                    nombre: alta.nombre.trim(),
+                    apellido: alta.apellido.trim(),
+                    fechaNacimiento: alta.fechaNacimiento,
+                    sexo: alta.sexo,
+                    facultad: alta.facultad.trim() || null,
+                    email: alta.email.trim(),
+                    telefono: alta.telefono.trim() || null,
+                    fotoUrl: null,
+                }),
+            });
+            setAlta(altaVacia);
+            setMostrarAlta(false);
+            setAvisoAlta(
+                "Participante creado. Queda pendiente de habilitación y sin QR hasta aprobar una inscripción."
+            );
+            await cargarParticipantes();
+        } catch (err) {
+            setErrorAlta(
+                err instanceof Error
+                    ? err.message
+                    : "No se pudo crear el participante."
+            );
+        } finally {
+            setGuardandoAlta(false);
+        }
+    }
 
     const filtrados = participantes.filter((persona) => {
         const nombreCompleto = `${persona.nombre} ${persona.apellido}`;
@@ -228,11 +276,35 @@ function Participantes() {
                         deportivos.
                     </p>
                 </div>
-                <button className="primary-button" type="button">
+                <button
+                    className="primary-button"
+                    type="button"
+                    onClick={() => {
+                        setErrorAlta("");
+                        setMostrarAlta(true);
+                    }}
+                >
                     <UserPlus size={18} />
                     Nuevo participante
                 </button>
             </div>
+
+            {avisoAlta && (
+                <p
+                    role="status"
+                    style={{
+                        marginBottom: "1rem",
+                        padding: "0.85rem 1rem",
+                        borderRadius: "12px",
+                        background: "#ecfdf5",
+                        border: "1px solid #a7f3d0",
+                        color: "#065f46",
+                        fontWeight: 600,
+                    }}
+                >
+                    {avisoAlta}
+                </p>
+            )}
 
             <div className="participant-summary">
                 <div className="participant-summary-icon">
@@ -364,6 +436,153 @@ function Participantes() {
                     registrados · {totalHabilitados} habilitados
                 </div>
             </section>
+
+            {mostrarAlta && (
+                <div
+                    className="participant-modal-overlay"
+                    onClick={() => !guardandoAlta && setMostrarAlta(false)}
+                >
+                    <div
+                        className="participant-modal"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="participant-modal-header">
+                            <div>
+                                <span className="module-eyebrow">ALTA MANUAL</span>
+                                <h2>Nuevo participante</h2>
+                                <p>
+                                    Quedará pendiente. El QR se genera al aprobar
+                                    la primera inscripción.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                className="participant-modal-close"
+                                onClick={() => setMostrarAlta(false)}
+                                title="Cerrar"
+                                disabled={guardandoAlta}
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={crearParticipante}>
+                            <div className="participant-modal-body">
+                                <div className="participant-alta-form">
+                                <label>
+                                    DNI *
+                                    <input
+                                        value={alta.dni}
+                                        onChange={(e) => setAlta({ ...alta, dni: e.target.value })}
+                                        inputMode="numeric"
+                                        pattern="[0-9]{7,15}"
+                                        maxLength={15}
+                                        required
+                                    />
+                                </label>
+                                <div className="participant-alta-row">
+                                    <label>
+                                        Nombre *
+                                        <input
+                                            value={alta.nombre}
+                                            onChange={(e) => setAlta({ ...alta, nombre: e.target.value })}
+                                            maxLength={100}
+                                            required
+                                        />
+                                    </label>
+                                    <label>
+                                        Apellido *
+                                        <input
+                                            value={alta.apellido}
+                                            onChange={(e) => setAlta({ ...alta, apellido: e.target.value })}
+                                            maxLength={100}
+                                            required
+                                        />
+                                    </label>
+                                </div>
+                                <div className="participant-alta-row">
+                                    <label>
+                                        Fecha de nacimiento *
+                                        <input
+                                            type="date"
+                                            value={alta.fechaNacimiento}
+                                            onChange={(e) => setAlta({ ...alta, fechaNacimiento: e.target.value })}
+                                            required
+                                        />
+                                    </label>
+                                    <label>
+                                        Sexo *
+                                        <select
+                                            value={alta.sexo}
+                                            onChange={(e) =>
+                                                setAlta({
+                                                    ...alta,
+                                                    sexo: e.target.value as "" | Sexo,
+                                                })
+                                            }
+                                            required
+                                        >
+                                            <option value="">Seleccioná</option>
+                                            <option value="FEMENINO">Femenino</option>
+                                            <option value="MASCULINO">Masculino</option>
+                                            <option value="X">Otro / No especificar</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <label>
+                                    Facultad
+                                    <input
+                                        value={alta.facultad}
+                                        onChange={(e) => setAlta({ ...alta, facultad: e.target.value })}
+                                        maxLength={100}
+                                    />
+                                </label>
+                                <label>
+                                    Email *
+                                    <input
+                                        type="email"
+                                        value={alta.email}
+                                        onChange={(e) => setAlta({ ...alta, email: e.target.value })}
+                                        maxLength={150}
+                                        required
+                                    />
+                                </label>
+                                <label>
+                                    Teléfono
+                                    <input
+                                        value={alta.telefono}
+                                        onChange={(e) => setAlta({ ...alta, telefono: e.target.value })}
+                                        maxLength={30}
+                                    />
+                                </label>
+                                {errorAlta && (
+                                    <p role="alert" style={{ color: "#dc2626", margin: 0 }}>
+                                        {errorAlta}
+                                    </p>
+                                )}
+                                </div>
+                            </div>
+                            <div className="participant-modal-footer" style={{ gap: "0.75rem" }}>
+                                <button
+                                    type="button"
+                                    className="secondary-button"
+                                    onClick={() => setMostrarAlta(false)}
+                                    disabled={guardandoAlta}
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="primary-button"
+                                    disabled={guardandoAlta}
+                                >
+                                    {guardandoAlta ? "Guardando..." : "Crear participante"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
 
             {participanteSeleccionado && (
                 <div

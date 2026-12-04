@@ -133,7 +133,15 @@ function InscripcionPublica() {
                         <p>
                             Estado: <strong>{confirmacion.estado}</strong>
                         </p>
-                        <Link to="/oferta" className="inscripcion-boton">
+                        <p className="inscripcion-aviso-solicitud">
+                            <strong>Importante:</strong> anotá o guardá este número de
+                            solicitud. Lo vas a necesitar, junto con tu DNI, para consultar
+                            el estado del trámite.
+                        </p>
+                        <Link to="/consulta-preinscripcion" className="inscripcion-boton">
+                            Ir a consultar mi preinscripción
+                        </Link>
+                        <Link to="/oferta" className="inscripcion-boton-secundario">
                             Volver a la oferta deportiva
                         </Link>
                     </section>

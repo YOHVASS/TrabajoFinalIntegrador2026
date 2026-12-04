@@ -64,7 +64,11 @@ function ConsultaPreinscripcion() {
             <header className="consulta-encabezado">
                 <span>UNIVERSIDAD NACIONAL DE JUJUY</span>
                 <h1>Consultar preinscripción</h1>
-                <p>Ingresá tu número de solicitud y DNI para conocer el estado de tu trámite.</p>
+                <p>
+                    Ingresá tu número de solicitud y DNI para conocer el estado de tu
+                    trámite. El número te lo mostramos al enviar la preinscripción:
+                    guardalo para poder consultar después.
+                </p>
             </header>
 
             <section className="consulta-tarjeta">

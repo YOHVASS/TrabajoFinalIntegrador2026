@@ -198,6 +198,35 @@
     line-height: 1.7;
 }
 
+.inscripcion-aviso-solicitud {
+  margin-top: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  text-align: left;
+  line-height: 1.45;
+}
+
+.inscripcion-boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.65rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  text-decoration: none;
+  font-weight: 600;
+  background: #fff;
+}
+
+.inscripcion-boton-secundario:hover {
+  background: #f8fafc;
+}
+
 .inscripcion-confirmacion .inscripcion-boton {
     max-width: 300px;
     margin: 25px auto 0;
