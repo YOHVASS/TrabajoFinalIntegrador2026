@@ -275,7 +275,7 @@ Diccionario de datos en el documento de la 2.ª entrega.
 | Backend | [`Backend/README.md`](Gestion_Talleres_Deportivos_2026/Backend/README.md), [`Backend/API.md`](Gestion_Talleres_Deportivos_2026/Backend/API.md) |
 | Frontend | [`Frontend/README.md`](Gestion_Talleres_Deportivos_2026/Frontend/README.md) |
 | Informe Final (PDF) | [`Informe_Final_TFI.pdf`](Gestion_Talleres_Deportivos_2026/Documentos/3-Informe-Final/Informe_Final_TFI.pdf) |
-| Video de presentación | Pendiente de incorporar; el enlace irá aquí y en el PDF. |
+| Video de presentación y demostración | [Ver video en YouTube](https://www.youtube.com/watch?v=BvU7GYS8E2Y) |
 
 ## Limitaciones conocidas
 
