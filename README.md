@@ -261,9 +261,11 @@ Esta estrategia permite reproducir la estructura de la base de datos y disponer 
 
 El cambio de proveedor de alojamiento no modifica el modelo entidad-relación, las restricciones de integridad ni las reglas de negocio del sistema.
 
-Modelo entidad-relación: [`Database/der.mmd`](Gestion_Talleres_Deportivos_2026/Database/der.mmd) y [`Database/der.png`](Gestion_Talleres_Deportivos_2026/Database/der.png).
+Modelo entidad-relación con todos los atributos, tipos y restricciones: [`Database/der.mmd`](Gestion_Talleres_Deportivos_2026/Database/der.mmd) y [`Database/der.png`](Gestion_Talleres_Deportivos_2026/Database/der.png). En la misma carpeta hay una vista general y un diagrama por área (participantes y requisitos, oferta deportiva, inscripción y asistencia, usuarios).
 
-Diccionario de datos en el documento de la 2.ª entrega.
+Diccionario de datos: [`Database/diccionario_datos.md`](Gestion_Talleres_Deportivos_2026/Database/diccionario_datos.md) y Anexo A del Informe Final.
+
+Para revisar los datos de ejemplo en Neon antes de la corrección o la defensa: [`Database/verificar_datos_demo.sql`](Gestion_Talleres_Deportivos_2026/Database/verificar_datos_demo.sql). Si las fechas de ejemplo vencieron, [`Database/refrescar_datos_demo.sql`](Gestion_Talleres_Deportivos_2026/Database/refrescar_datos_demo.sql) las vuelve a dejar vigentes.
 
 ## Documentación
 
@@ -271,7 +273,7 @@ Diccionario de datos en el documento de la 2.ª entrega.
 | --- | --- |
 | 1.ª entrega (definición del problema) | [`Documentos/1-Definicion-del-Problema/`](Gestion_Talleres_Deportivos_2026/Documentos/1-Definicion-del-Problema) |
 | 2.ª entrega (diseño y módulos) | [`Documentos/2-Diseno-y-Modulos/`](Gestion_Talleres_Deportivos_2026/Documentos/2-Diseno-y-Modulos) |
-| Modelo de datos | [`Database/`](Gestion_Talleres_Deportivos_2026/Database) |
+| Modelo de datos (DER y diccionario) | [`Database/`](Gestion_Talleres_Deportivos_2026/Database) |
 | Backend | [`Backend/README.md`](Gestion_Talleres_Deportivos_2026/Backend/README.md), [`Backend/API.md`](Gestion_Talleres_Deportivos_2026/Backend/API.md) |
 | Frontend | [`Frontend/README.md`](Gestion_Talleres_Deportivos_2026/Frontend/README.md) |
 | Informe Final (PDF) | [`Informe_Final_TFI.pdf`](Gestion_Talleres_Deportivos_2026/Documentos/3-Informe-Final/Informe_Final_TFI.pdf) |
@@ -307,6 +309,6 @@ Referencia técnica sobre la suspensión por inactividad de Neon: [Scale to Zero
 └── Gestion_Talleres_Deportivos_2026/
     ├── Backend/       # API Java + Spring Boot
     ├── Frontend/      # React + TypeScript
-    ├── Database/      # DER y documentación del modelo
+    ├── Database/      # DER, diccionario de datos y scripts de verificación
     └── Documentos/    # Entregas 1 y 2 e Informe Final
 ```

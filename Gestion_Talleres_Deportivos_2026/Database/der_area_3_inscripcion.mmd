@@ -1,0 +1,61 @@
+---
+config:
+  layout: elk
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 20px
+  er:
+    entityPadding: 8
+    diagramPadding: 4
+---
+%% DER por área 3: Inscripción y asistencia.
+%% Generado a partir de Backend/src/main/resources/db/migration/V1__esquema_inicial.sql.
+%% Columnas: tipo, nombre, claves (PK, FK, UK) y nulabilidad (NOT NULL / NULL).
+%% UQ (...) = restricción UNIQUE compuesta. CHECK, DEFAULT e índices únicos parciales: ver diccionario_datos.md.
+%% Las entidades con un solo atributo (marcado "detallada en otra área") se muestran como referencia.
+erDiagram
+    Participante ||--o{ Preinscripcion : "solicita"
+    Taller ||--o{ Preinscripcion : "recibe"
+    Participante ||--o{ Inscripcion : "tiene"
+    Taller ||--o{ Inscripcion : "tiene"
+    Preinscripcion ||--o| Inscripcion : "origina"
+    Participante ||--o{ Asistencia : "ingresa"
+    Taller ||--o{ Asistencia : "registra"
+    UsuarioSistema ||--o{ Asistencia : "registra"
+
+    Preinscripcion {
+        bigint id_preinscripcion PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        timestamptz fecha_solicitud "NOT NULL"
+        varchar(20) estado "NOT NULL"
+    }
+    Inscripcion {
+        bigint id_inscripcion PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        bigint id_preinscripcion FK,UK "NOT NULL"
+        date fecha_inscripcion "NOT NULL"
+        varchar(20) estado "NOT NULL"
+    }
+    Asistencia {
+        bigint id_asistencia PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        bigint id_usuario_registro FK "NOT NULL"
+        date fecha "NOT NULL"
+        time hora_ingreso "NOT NULL"
+        varchar(10) metodo_verificacion "NOT NULL"
+        varchar(20) resultado_habilitacion "NOT NULL"
+    }
+    Participante {
+        bigint id_participante PK "detallada en otra área"
+    }
+    Taller {
+        bigint id_taller PK "detallada en otra área"
+    }
+    UsuarioSistema {
+        bigint id_usuario PK "detallada en otra área"
+    }

@@ -1,0 +1,72 @@
+---
+config:
+  layout: elk
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 20px
+  er:
+    entityPadding: 8
+    diagramPadding: 4
+---
+%% DER por área 2: Oferta deportiva.
+%% Generado a partir de Backend/src/main/resources/db/migration/V1__esquema_inicial.sql.
+%% Columnas: tipo, nombre, claves (PK, FK, UK) y nulabilidad (NOT NULL / NULL).
+%% UQ (...) = restricción UNIQUE compuesta. CHECK, DEFAULT e índices únicos parciales: ver diccionario_datos.md.
+%% Las entidades con un solo atributo (marcado "detallada en otra área") se muestran como referencia.
+erDiagram
+    Disciplina ||--o{ Taller : "agrupa"
+    Profesor ||--o{ Taller : "dicta"
+    Periodo ||--o{ Taller : "ofrece"
+    Taller ||--o{ HorarioTaller : "tiene"
+    Taller ||--o{ TallerAyudante : "tiene"
+    Ayudante ||--o{ TallerAyudante : "colabora en"
+
+    Disciplina {
+        bigint id_disciplina PK "NOT NULL"
+        varchar(50) nombre UK "NOT NULL"
+        varchar(255) descripcion "NULL"
+    }
+    Periodo {
+        bigint id_periodo PK "NOT NULL"
+        varchar(20) codigo UK "NOT NULL"
+        date fecha_inicio "NOT NULL"
+        date fecha_fin "NOT NULL"
+    }
+    Taller {
+        bigint id_taller PK "NOT NULL"
+        bigint id_disciplina FK "NOT NULL"
+        bigint id_profesor FK "NOT NULL"
+        bigint id_periodo FK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(20) modalidad "NOT NULL"
+        integer cupo_maximo "NULL"
+    }
+    HorarioTaller {
+        bigint id_horario PK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        varchar(15) dia_semana "NOT NULL"
+        time hora_inicio "NOT NULL"
+        time hora_fin "NOT NULL"
+    }
+    Profesor {
+        bigint id_profesor PK "NOT NULL"
+        varchar(15) dni UK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        varchar(150) email "NULL"
+        varchar(30) telefono "NULL"
+        bigint id_usuario FK,UK "NULL"
+    }
+    Ayudante {
+        bigint id_ayudante PK "NOT NULL"
+        varchar(15) dni UK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        bigint id_usuario FK,UK "NULL"
+    }
+    TallerAyudante {
+        bigint id_taller PK,FK "NOT NULL"
+        bigint id_ayudante PK,FK "NOT NULL"
+    }

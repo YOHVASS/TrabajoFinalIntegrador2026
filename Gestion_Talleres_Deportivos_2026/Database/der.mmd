@@ -1,110 +1,187 @@
-%% DER del Sistema Web de Gestión de Talleres Deportivos (UNJu).
-%% La figura muestra claves primarias, foráneas y claves únicas.
-%% Los atributos restantes, los CHECK y los índices únicos parciales están en el diccionario (sección 6.2).
+---
+config:
+  layout: elk
+  themeVariables:
+    fontFamily: Arial
+---
+%% DER completo del Sistema Web de Gestión de Talleres Deportivos (UNJu).
+%% Generado a partir de Backend/src/main/resources/db/migration/V1__esquema_inicial.sql.
+%% Columnas: tipo, nombre, claves (PK, FK, UK) y nulabilidad (NOT NULL / NULL).
+%% UQ (...) = restricción UNIQUE compuesta. CHECK, DEFAULT e índices únicos parciales: ver diccionario_datos.md.
 erDiagram
-    Rol ||--o{ UsuarioSistema : "1:N"
-    UsuarioSistema ||--o| Profesor : "1:1 opcional"
-    UsuarioSistema ||--o| Ayudante : "1:1 opcional"
-    UsuarioSistema ||--o{ Noticia : "1:N publica"
-    UsuarioSistema ||--o{ Asistencia : "1:N registra"
-    Disciplina ||--o{ Taller : "1:N"
-    Profesor ||--o{ Taller : "1:N"
-    Periodo ||--o{ Taller : "1:N"
-    Periodo ||--o{ Seguro : "1:N"
-    Taller ||--o{ HorarioTaller : "1:N"
-    Taller ||--o{ TallerAyudante : "1:N"
-    Ayudante ||--o{ TallerAyudante : "1:N"
-    Taller ||--o{ Preinscripcion : "1:N"
-    Taller ||--o{ Inscripcion : "1:N"
-    Taller ||--o{ Asistencia : "1:N"
-    Participante ||--o{ Preinscripcion : "1:N"
-    Participante ||--o{ Inscripcion : "1:N"
-    Participante ||--o{ Asistencia : "1:N"
-    Participante ||--o{ Documentacion : "1:N"
-    Participante ||--o{ Seguro : "1:N"
-    Participante ||--o{ AptoMedico : "1:N"
-    Participante ||--o{ Alerta : "1:N"
-    TipoDocumento ||--o{ Documentacion : "1:N"
-    Preinscripcion ||--o| Inscripcion : "1:1 opcional"
+    Participante ||--o{ Documentacion : "presenta"
+    TipoDocumento ||--o{ Documentacion : "clasifica"
+    Participante ||--o{ Seguro : "contrata"
+    Periodo ||--o{ Seguro : "cubre"
+    Participante ||--o{ AptoMedico : "presenta"
+    Participante ||--o{ Alerta : "recibe"
+    Disciplina ||--o{ Taller : "agrupa"
+    Profesor ||--o{ Taller : "dicta"
+    Periodo ||--o{ Taller : "ofrece"
+    Taller ||--o{ HorarioTaller : "tiene"
+    UsuarioSistema |o--o| Profesor : "accede como"
+    UsuarioSistema |o--o| Ayudante : "accede como"
+    Taller ||--o{ TallerAyudante : "tiene"
+    Ayudante ||--o{ TallerAyudante : "colabora en"
+    Participante ||--o{ Preinscripcion : "solicita"
+    Taller ||--o{ Preinscripcion : "recibe"
+    Participante ||--o{ Inscripcion : "tiene"
+    Taller ||--o{ Inscripcion : "tiene"
+    Preinscripcion ||--o| Inscripcion : "origina"
+    Participante ||--o{ Asistencia : "ingresa"
+    Taller ||--o{ Asistencia : "registra"
+    UsuarioSistema ||--o{ Asistencia : "registra"
+    Rol ||--o{ UsuarioSistema : "tiene"
+    UsuarioSistema ||--o{ Noticia : "publica"
 
-    Rol {
-        bigint id_rol PK
-    }
-    UsuarioSistema {
-        bigint id_usuario PK
-        bigint id_rol FK
-    }
-    Noticia {
-        bigint id_noticia PK
-        bigint id_usuario FK
-    }
-    Disciplina {
-        bigint id_disciplina PK
-    }
-    Periodo {
-        bigint id_periodo PK
-    }
-    Profesor {
-        bigint id_profesor PK
-        bigint id_usuario FK
-    }
-    Ayudante {
-        bigint id_ayudante PK
-        bigint id_usuario FK
-    }
-    Taller {
-        bigint id_taller PK
-        bigint id_disciplina FK
-        bigint id_profesor FK
-        bigint id_periodo FK
-    }
-    HorarioTaller {
-        bigint id_horario PK
-        bigint id_taller FK
-    }
-    TallerAyudante {
-        bigint id_taller PK
-        bigint id_ayudante PK
-    }
     Participante {
-        bigint id_participante PK
-        varchar qr_code UK
+        bigint id_participante PK "NOT NULL"
+        varchar(15) dni UK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        date fecha_nacimiento "NOT NULL"
+        varchar(20) sexo "NOT NULL"
+        varchar(100) facultad "NULL"
+        varchar(150) email "NOT NULL"
+        varchar(30) telefono "NULL"
+        varchar(255) foto_url "NULL"
+        varchar(100) qr_code UK "NULL"
+        varchar(20) estado_habilitacion "NOT NULL"
+        timestamptz fecha_alta "NOT NULL"
     }
     TipoDocumento {
-        bigint id_tipo_documento PK
+        bigint id_tipo_documento PK "NOT NULL"
+        varchar(50) nombre UK "NOT NULL"
+        boolean obligatorio "NOT NULL"
+        boolean tiene_vencimiento "NOT NULL"
     }
     Documentacion {
-        bigint id_documentacion PK
-        bigint id_participante FK
-        bigint id_tipo_documento FK
+        bigint id_documentacion PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_tipo_documento FK "NOT NULL"
+        varchar(255) archivo_url "NOT NULL"
+        date fecha_presentacion "NOT NULL"
+        date fecha_vencimiento "NULL"
+        varchar(20) estado "NOT NULL"
     }
     Seguro {
-        bigint id_seguro PK
-        bigint id_participante FK
-        bigint id_periodo FK
+        bigint id_seguro PK "NOT NULL"
+        bigint id_participante FK "NOT NULL, UQ (id_participante, id_periodo)"
+        bigint id_periodo FK "NOT NULL, UQ (id_participante, id_periodo)"
+        varchar(50) numero_poliza "NULL"
+        date fecha_pago "NOT NULL"
+        date vigencia_desde "NOT NULL"
+        date vigencia_hasta "NOT NULL"
+        varchar(20) estado "NOT NULL"
+        boolean informado_productora "NOT NULL"
     }
     AptoMedico {
-        bigint id_apto_medico PK
-        bigint id_participante FK
+        bigint id_apto_medico PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        date fecha_emision "NOT NULL"
+        date fecha_vencimiento "NOT NULL"
+        varchar(255) archivo_url "NULL"
+        varchar(20) estado "NOT NULL"
     }
     Alerta {
-        bigint id_alerta PK
-        bigint id_participante FK
+        bigint id_alerta PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        varchar(50) tipo "NOT NULL"
+        varchar(255) mensaje "NOT NULL"
+        timestamptz fecha_generada "NOT NULL"
+        varchar(20) estado "NOT NULL"
+    }
+    Disciplina {
+        bigint id_disciplina PK "NOT NULL"
+        varchar(50) nombre UK "NOT NULL"
+        varchar(255) descripcion "NULL"
+    }
+    Periodo {
+        bigint id_periodo PK "NOT NULL"
+        varchar(20) codigo UK "NOT NULL"
+        date fecha_inicio "NOT NULL"
+        date fecha_fin "NOT NULL"
+    }
+    Taller {
+        bigint id_taller PK "NOT NULL"
+        bigint id_disciplina FK "NOT NULL"
+        bigint id_profesor FK "NOT NULL"
+        bigint id_periodo FK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(20) modalidad "NOT NULL"
+        integer cupo_maximo "NULL"
+    }
+    HorarioTaller {
+        bigint id_horario PK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        varchar(15) dia_semana "NOT NULL"
+        time hora_inicio "NOT NULL"
+        time hora_fin "NOT NULL"
+    }
+    Profesor {
+        bigint id_profesor PK "NOT NULL"
+        varchar(15) dni UK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        varchar(150) email "NULL"
+        varchar(30) telefono "NULL"
+        bigint id_usuario FK,UK "NULL"
+    }
+    Ayudante {
+        bigint id_ayudante PK "NOT NULL"
+        varchar(15) dni UK "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        bigint id_usuario FK,UK "NULL"
+    }
+    TallerAyudante {
+        bigint id_taller PK,FK "NOT NULL"
+        bigint id_ayudante PK,FK "NOT NULL"
     }
     Preinscripcion {
-        bigint id_preinscripcion PK
-        bigint id_participante FK
-        bigint id_taller FK
+        bigint id_preinscripcion PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        timestamptz fecha_solicitud "NOT NULL"
+        varchar(20) estado "NOT NULL"
     }
     Inscripcion {
-        bigint id_inscripcion PK
-        bigint id_participante FK
-        bigint id_taller FK
-        bigint id_preinscripcion FK "UNIQUE"
+        bigint id_inscripcion PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        bigint id_preinscripcion FK,UK "NOT NULL"
+        date fecha_inscripcion "NOT NULL"
+        varchar(20) estado "NOT NULL"
     }
     Asistencia {
-        bigint id_asistencia PK
-        bigint id_participante FK
-        bigint id_taller FK
-        bigint id_usuario_registro FK
+        bigint id_asistencia PK "NOT NULL"
+        bigint id_participante FK "NOT NULL"
+        bigint id_taller FK "NOT NULL"
+        bigint id_usuario_registro FK "NOT NULL"
+        date fecha "NOT NULL"
+        time hora_ingreso "NOT NULL"
+        varchar(10) metodo_verificacion "NOT NULL"
+        varchar(20) resultado_habilitacion "NOT NULL"
+    }
+    Rol {
+        bigint id_rol PK "NOT NULL"
+        varchar(50) nombre UK "NOT NULL"
+        varchar(255) descripcion "NULL"
+    }
+    UsuarioSistema {
+        bigint id_usuario PK "NOT NULL"
+        bigint id_rol FK "NOT NULL"
+        varchar(50) nombre_usuario UK "NOT NULL"
+        varchar(255) password_hash "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        varchar(20) estado "NOT NULL"
+    }
+    Noticia {
+        bigint id_noticia PK "NOT NULL"
+        bigint id_usuario FK "NOT NULL"
+        varchar(150) titulo "NOT NULL"
+        text contenido "NOT NULL"
+        varchar(20) tipo "NOT NULL"
+        timestamptz fecha_publicacion "NOT NULL"
     }

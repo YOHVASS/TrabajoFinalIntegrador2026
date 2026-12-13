@@ -1,0 +1,55 @@
+---
+config:
+  layout: elk
+  elk:
+    nodePlacementStrategy: NETWORK_SIMPLEX
+  themeVariables:
+    fontFamily: Arial
+    fontSize: 20px
+  er:
+    entityPadding: 8
+    diagramPadding: 4
+---
+%% DER por área 4: Usuarios del sistema.
+%% Generado a partir de Backend/src/main/resources/db/migration/V1__esquema_inicial.sql.
+%% Columnas: tipo, nombre, claves (PK, FK, UK) y nulabilidad (NOT NULL / NULL).
+%% UQ (...) = restricción UNIQUE compuesta. CHECK, DEFAULT e índices únicos parciales: ver diccionario_datos.md.
+%% Las entidades con un solo atributo (marcado "detallada en otra área") se muestran como referencia.
+erDiagram
+    UsuarioSistema |o--o| Profesor : "accede como"
+    UsuarioSistema |o--o| Ayudante : "accede como"
+    UsuarioSistema ||--o{ Asistencia : "registra"
+    Rol ||--o{ UsuarioSistema : "tiene"
+    UsuarioSistema ||--o{ Noticia : "publica"
+
+    Rol {
+        bigint id_rol PK "NOT NULL"
+        varchar(50) nombre UK "NOT NULL"
+        varchar(255) descripcion "NULL"
+    }
+    UsuarioSistema {
+        bigint id_usuario PK "NOT NULL"
+        bigint id_rol FK "NOT NULL"
+        varchar(50) nombre_usuario UK "NOT NULL"
+        varchar(255) password_hash "NOT NULL"
+        varchar(100) nombre "NOT NULL"
+        varchar(100) apellido "NOT NULL"
+        varchar(20) estado "NOT NULL"
+    }
+    Noticia {
+        bigint id_noticia PK "NOT NULL"
+        bigint id_usuario FK "NOT NULL"
+        varchar(150) titulo "NOT NULL"
+        text contenido "NOT NULL"
+        varchar(20) tipo "NOT NULL"
+        timestamptz fecha_publicacion "NOT NULL"
+    }
+    Profesor {
+        bigint id_profesor PK "detallada en otra área"
+    }
+    Ayudante {
+        bigint id_ayudante PK "detallada en otra área"
+    }
+    Asistencia {
+        bigint id_asistencia PK "detallada en otra área"
+    }

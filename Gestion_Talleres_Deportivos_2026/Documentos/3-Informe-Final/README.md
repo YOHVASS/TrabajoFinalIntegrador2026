@@ -7,20 +7,21 @@ Informe final del Trabajo Final Integrador. Grupo 182.
 | Archivo | Descripción |
 | --- | --- |
 | `Informe_Final_TFI.pdf` | Informe final en PDF (versión de entrega) |
-| `Informe_Final_TF.docx` | Versión editable del informe |
+| `Informe_Final_TFI.docx` | Versión editable del informe |
 
 ## Secciones del informe
 
 1. Problema y contexto
 2. Objetivos y alcance
-3. Modelo: requisitos, reglas de negocio y datos
+3. Modelo: requisitos, reglas de negocio y datos (incluye el DER: vista general y un diagrama por área, en páginas apaisadas)
 4. Arquitectura
 5. Implementación
 6. Pruebas
 7. Implementado y trabajo futuro
 8. Conclusiones
 9. Enlaces del proyecto (repositorio, despliegue y video)
+10. Anexo A. Diccionario de datos
 
 ## Video de presentación
 
-[POR COMPLETAR: link del video]
+[Ver video en YouTube](https://www.youtube.com/watch?v=BvU7GYS8E2Y)

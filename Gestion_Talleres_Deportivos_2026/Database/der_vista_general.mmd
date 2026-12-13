@@ -1,0 +1,32 @@
+---
+config:
+  layout: elk
+  themeVariables:
+    fontFamily: Arial
+---
+%% Vista general del DER: entidades y relaciones (sin atributos).
+erDiagram
+    Participante ||--o{ Documentacion : "presenta"
+    TipoDocumento ||--o{ Documentacion : "clasifica"
+    Participante ||--o{ Seguro : "contrata"
+    Periodo ||--o{ Seguro : "cubre"
+    Participante ||--o{ AptoMedico : "presenta"
+    Participante ||--o{ Alerta : "recibe"
+    Disciplina ||--o{ Taller : "agrupa"
+    Profesor ||--o{ Taller : "dicta"
+    Periodo ||--o{ Taller : "ofrece"
+    Taller ||--o{ HorarioTaller : "tiene"
+    UsuarioSistema |o--o| Profesor : "accede como"
+    UsuarioSistema |o--o| Ayudante : "accede como"
+    Taller ||--o{ TallerAyudante : "tiene"
+    Ayudante ||--o{ TallerAyudante : "colabora en"
+    Participante ||--o{ Preinscripcion : "solicita"
+    Taller ||--o{ Preinscripcion : "recibe"
+    Participante ||--o{ Inscripcion : "tiene"
+    Taller ||--o{ Inscripcion : "tiene"
+    Preinscripcion ||--o| Inscripcion : "origina"
+    Participante ||--o{ Asistencia : "ingresa"
+    Taller ||--o{ Asistencia : "registra"
+    UsuarioSistema ||--o{ Asistencia : "registra"
+    Rol ||--o{ UsuarioSistema : "tiene"
+    UsuarioSistema ||--o{ Noticia : "publica"
