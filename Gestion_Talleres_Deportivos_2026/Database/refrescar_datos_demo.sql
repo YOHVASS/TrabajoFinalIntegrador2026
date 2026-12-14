@@ -1,6 +1,5 @@
 -- =====================================================================
--- Actualiza las fechas de los datos de ejemplo para que sigan siendo
--- coherentes el día de la corrección o de la defensa.
+-- Actualiza las fechas de los datos de ejemplo para que sigan siendo coherentes.
 --
 -- Por qué hace falta: V900__datos_demo.sql calcula las fechas con
 -- CURRENT_DATE del día en que se ejecutó (al crear la base en Neon). Con el
